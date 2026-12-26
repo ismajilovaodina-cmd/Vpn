@@ -1,0 +1,32 @@
+name: Nasha Semya APK
+on: workflow_dispatch
+jobs:
+  build:
+    runs-on: ubuntu-latest
+    steps:
+      - name: Download source
+        run: |
+          git clone https://github.com/WireGuard/wireguard-android app
+          cd app
+          git checkout e7b3a3c118836e112620b1302a8ba1873ad4daac
+          git submodule update --init --recursive
+      - uses: actions/setup-java@v4
+        with:
+          distribution: temurin
+          java-version: 17
+      - name: Rename
+        working-directory: app
+        run: |
+          sed -i 's|>WireGuard β</string>|>Наша Семья</string>|' ui/src/debug/res/values/strings.xml
+          sed -i 's|>WireGuard</string>|>Наша Семья</string>|' ui/src/main/res/values/strings.xml
+          grep -q 'Наша Семья' ui/src/debug/res/values/strings.xml
+          sed -i 's|applicationId = pkg|applicationId = "kg.nashasemya.vpn"|' ui/build.gradle.kts
+          grep -q 'Наша Семья' ui/src/main/res/values/strings.xml
+          grep -q 'kg.nashasemya.vpn' ui/build.gradle.kts
+      - name: Build
+        working-directory: app
+        run: ./gradlew :ui:assembleDebug --no-daemon
+      - uses: actions/upload-artifact@v4
+        with:
+          name: nasha-semya-apk
+          path: app/ui/build/outputs/apk/debug/*.apk
